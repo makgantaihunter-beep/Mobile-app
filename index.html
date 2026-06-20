@@ -1,0 +1,324 @@
+CREATE TABLE users (
+    id INTEGER PRIMARY KEY,
+    username TEXT UNIQUE,
+    email TEXT UNIQUE,
+    password_hash TEXT,
+    role TEXT
+);CREATE TABLE apps (
+    id INTEGER PRIMARY KEY,
+    name TEXT,
+    developer TEXT,
+    description TEXT,
+    version TEXT,
+    category TEXT,
+    apk_file TEXT,
+    icon TEXT,
+    downloads INTEGER,
+    rating REAL,
+    approved INTEGER
+);app_store/
+│
+├── app.py
+├── database.py
+├── auth.py
+├── admin.py
+├── uploads.py
+├── ratings.py
+├── comments.py
+├── notifications.py
+├── search.py
+├── analytics.py
+│
+├── assets/
+│   ├── styles.css
+│   └── logo.png
+│
+├── uploads/
+│   └── apk_files/
+│
+└── database/
+    └── appstore.dbfrom dash import Dash, html, dcc, Input, Output, State
+import dash_bootstrap_components as dbc
+
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+
+apps = []
+
+app.layout = dbc.Container([
+
+    html.H1("Mobile App Store"),
+
+    html.Hr(),
+
+    html.H3("Upload App"),
+
+    dbc.Input(id="app_name", placeholder="App Name"),
+    html.Br(),
+
+    dbc.Input(id="developer", placeholder="Developer Name"),
+    html.Br(),
+
+    dbc.Input(id="version", placeholder="Version"),
+    html.Br(),
+
+    dcc.Dropdown(
+        id="category",
+        options=[
+            {"label":"Games","value":"Games"},
+            {"label":"Education","value":"Education"},
+            {"label":"Business","value":"Business"},
+            {"label":"Tools","value":"Tools"}
+        ],
+        placeholder="Select Category"
+    ),
+
+    html.Br(),
+
+    dbc.Textarea(
+        id="description",
+        placeholder="Description"
+    ),
+
+    html.Br(),
+
+    dbc.Button(
+        "Publish App",
+        id="publish",
+        color="success"
+    ),
+
+    html.Hr(),
+
+    html.H3("Search Apps"),
+
+    dbc.Input(
+        id="search",
+        placeholder="Search apps..."
+    ),
+
+    html.Br(),
+
+    html.Div(id="app_store")
+
+])
+
+@app.callback(
+    Output("app_store", "children"),
+    [Input("publish", "n_clicks"),
+     Input("search", "value")],
+    [State("app_name", "value"),
+     State("developer", "value"),
+     State("version", "value"),
+     State("category", "value"),
+     State("description", "value")]
+)
+def update_store(n, search,
+                 name, dev, version,
+                 category, desc):
+
+    if n:
+        if name:
+            apps.append({
+                "name": name,
+                "developer": dev,
+                "version": version,
+                "category": category,
+                "description": desc,
+                "downloads": 0,
+                "rating": 5,
+                "comments": []
+            })
+
+    filtered = apps
+
+    if search:
+        filtered = [
+            a for a in apps
+            if search.lower() in a["name"].lower()
+        ]
+
+    cards = []
+
+    for app_item in filtered:
+
+        cards.append(
+            dbc.Card([
+                dbc.CardBody([
+                    html.H4(app_item["name"]),
+                    html.P(f"Developer: {app_item['developer']}"),
+                    html.P(f"Version: {app_item['version']}"),
+                    html.P(f"Category: {app_item['category']}"),
+                    html.P(app_item["description"]),
+                    html.P(f"⭐ Rating: {app_item['rating']}"),
+                    html.P(
+                        f"Downloads: {app_item['downloads']}"
+                    ),
+                    dbc.Button(
+                        "Download",
+                        color="primary"
+                    )
+                ])
+            ], className="mb-3")
+        )
+
+    return cards
+
+if __name__ == "__main__":
+    app.run(debug=True)pip install dash dash-bootstrap-components
+python app.pyfrom dash import Dash, html, dcc, Input, Output, State
+import dash_bootstrap_components as dbc
+
+app = Dash(__name__, external_stylesheets=[dbc.themes.BOOTSTRAP])
+
+apps = []
+
+app.layout = dbc.Container([
+    html.H1("My App Store"),
+
+    html.Hr(),
+
+    html.H3("Upload App"),
+
+    dbc.Input(
+        id="app-name",
+        placeholder="App Name",
+        type="text"
+    ),
+
+    html.Br(),
+
+    dbc.Textarea(
+        id="app-description",
+        placeholder="Description"
+    ),
+
+    html.Br(),
+
+    dbc.Button(
+        "Publish App",
+        id="publish-btn",
+        color="primary"
+    ),
+
+    html.Hr(),
+
+    html.H3("Available Apps"),
+
+    html.Div(id="app-list")
+])
+
+@app.callback(
+    Output("app-list", "children"),
+    Input("publish-btn", "n_clicks"),
+    State("app-name", "value"),
+    State("app-description", "value"),
+    prevent_initial_call=True
+)
+def publish_app(n, name, description):
+    apps.append({
+        "name": name,
+        "description": description
+    })
+
+    return [
+        dbc.Card([
+            dbc.CardBody([
+                html.H4(app["name"]),
+                html.P(app["description"]),
+                dbc.Button("Download", color="success")
+            ])
+        ], className="mb-3")
+        for app in apps
+    ]
+
+if __name__ == "__main__":
+    app.run(debug=True)id
+app_id
+user_id
+download_dateid
+app_id
+user_id
+rating
+comment
+created_atid
+developer_id
+name
+description
+version
+icon
+apk_file
+category
+status (pending/approved/rejected)
+downloads
+created_at
+updated_atid
+username
+email
+password_hash
+role (user/developer/admin)
+created_athttp://127.0.0.1:5000python app.pypip install flaskfrom flask import Flask, request, render_template_string
+
+app = Flask(__name__)
+
+apps = []
+
+HTML = """
+<h1>Free App Store</h1>
+
+<h2>Publish Your App</h2>
+<form method="POST">
+    App Name: <input type="text" name="name"><br><br>
+    Description: <input type="text" name="description"><br><br>
+    Download Link: <input type="text" name="link"><br><br>
+    <button type="submit">Publish</button>
+</form>
+
+<h2>Available Apps</h2>
+{% for app in apps %}
+<div style="border:1px solid black;padding:10px;margin:10px;">
+    <h3>{{ app.name }}</h3>
+    <p>{{ app.description }}</p>
+    <a href="{{ app.link }}">Download</a>
+</div>
+{% endfor %}
+"""
+
+@app.route("/", methods=["GET", "POST"])
+def home():
+    if request.method == "POST":
+        apps.append({
+            "name": request.form["name"],
+            "description": request.form["description"],
+            "link": request.form["link"]
+        })
+
+    return render_template_string(HTML, apps=apps)
+
+if __name__ == "__main__":
+    app.run(debug=True)Users
+ ├─ id
+ ├─ username
+ ├─ email
+ └─ role
+
+Apps
+ ├─ id
+ ├─ developer_id
+ ├─ name
+ ├─ description
+ ├─ version
+ ├─ category
+ └─ apk_file
+
+Reviews
+ ├─ id
+ ├─ user_id
+ ├─ app_id
+ ├─ rating
+ └─ comment
+
+Downloads
+ ├─ id
+ ├─ user_id
+ ├─ app_id
+ └─ date
